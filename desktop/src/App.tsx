@@ -9,6 +9,7 @@ import { PlaceholderPage } from './pages/PlaceholderPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { TimelinePage } from './pages/TimelinePage';
 import { WidgetPage } from './pages/WidgetPage';
+import { isTauri, showWidgetWindow } from './services/tauriBridge';
 import type { NavRoute } from './types';
 
 export function App() {
@@ -63,7 +64,13 @@ export function App() {
       <Sidebar
         activeRoute={activeRoute}
         onSelect={setActiveRoute}
-        onOpenWidget={() => setWidgetMode(true)}
+        onOpenWidget={() => {
+          if (isTauri()) {
+            void showWidgetWindow();
+          } else {
+            setWidgetMode(true);
+          }
+        }}
       />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Header

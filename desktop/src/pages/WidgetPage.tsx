@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2, PauseCircle } from 'lucide-react';
 import { fetchApplications } from '../services/api';
+import { isTauri, openDashboardWindow } from '../services/tauriBridge';
 import type { ApplicationItem, ConnectionState } from '../types';
 
 interface WidgetPageProps {
@@ -10,23 +11,24 @@ interface WidgetPageProps {
 
 const BAR_COLORS = ['bg-indigo-500', 'bg-cyan-400', 'bg-amber-400', 'bg-emerald-400'];
 
-function formatDurationCompact(seconds: number): { value: string; unit?: string } {
+function formatDurationCompact(seconds: number): string {
   const hrs = Math.floor(seconds / 3600);
   const mins = Math.floor((seconds % 3600) / 60);
-  if (hrs > 0) return { value: `${hrs}h ${mins}m` };
-  if (mins > 0) return { value: `${mins}m` };
-  return { value: `${seconds}s` };
+  if (hrs > 0) return `${hrs}h ${mins}m`;
+  if (mins > 0) return `${mins}m`;
+  return `${seconds}s`;
 }
 
 export function WidgetPage({ connectionState, onExpand }: WidgetPageProps) {
   const [apps, setApps] = useState<ApplicationItem[]>([]);
+  const pointerDownPos = useRef<{ x: number; y: number } | null>(null);
 
   const load = useCallback(async () => {
     try {
       const data = await fetchApplications(10);
       setApps(data.filter((a) => !a.is_ignored));
     } catch {
-      // Silently retain previous state when backend is temporarily unavailable
+      // Silently retain previous state when backend is starting up
     }
   }, []);
 
@@ -47,23 +49,49 @@ export function WidgetPage({ connectionState, onExpand }: WidgetPageProps) {
     return () => window.clearInterval(interval);
   }, [load]);
 
+  const handleExpand = useCallback(() => {
+    if (isTauri()) {
+      void openDashboardWindow();
+    } else if (onExpand) {
+      onExpand();
+    }
+  }, [onExpand]);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    pointerDownPos.current = { x: e.clientX, y: e.clientY };
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!pointerDownPos.current) return;
+    const dx = Math.abs(e.clientX - pointerDownPos.current.x);
+    const dy = Math.abs(e.clientY - pointerDownPos.current.y);
+    pointerDownPos.current = null;
+    // Treat as click-to-expand only when the user didn't drag the widget
+    if (dx < 6 && dy < 6) {
+      handleExpand();
+    }
+  };
+
   const totalSeconds = useMemo(
     () => apps.reduce((sum, app) => sum + app.total_duration_seconds, 0),
     [apps]
   );
 
   const topApps = useMemo(() => apps.slice(0, 4), [apps]);
-  const totalLabel = formatDurationCompact(totalSeconds);
 
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-transparent p-3 select-none">
       <div
-        data-tauri-drag-region
-        className="w-full max-w-[340px] rounded-[28px] border border-white/10 bg-[#141418]/95 p-5 shadow-2xl backdrop-blur-xl"
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        title="Click to open TRACE dashboard"
+        className="w-full max-w-[340px] cursor-pointer rounded-[28px] border border-white/10 bg-[#141418]/95 p-5 shadow-2xl backdrop-blur-xl transition hover:border-white/20"
       >
-        {/* Top Row: iOS-style header */}
+        {/* Top Row: Draggable iOS-style header */}
         <div
           data-tauri-drag-region
+          onPointerDown={(e) => e.stopPropagation()}
+          onPointerUp={(e) => e.stopPropagation()}
           className="flex cursor-move items-center justify-between"
         >
           <div data-tauri-drag-region className="flex items-center gap-2">
@@ -76,31 +104,37 @@ export function WidgetPage({ connectionState, onExpand }: WidgetPageProps) {
                     : 'bg-rose-400'
               }`}
             />
-            <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+            <span
+              data-tauri-drag-region
+              className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400"
+            >
               Screen Time
             </span>
           </div>
-          {onExpand && (
-            <button
-              type="button"
-              onClick={onExpand}
-              title="Open full dashboard"
-              className="flex h-7 w-7 items-center justify-center rounded-full bg-white/5 text-zinc-400 transition hover:bg-white/10 hover:text-zinc-100"
-            >
-              <Maximize2 className="h-3.5 w-3.5" />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleExpand();
+            }}
+            onPointerDown={(e) => e.stopPropagation()}
+            onPointerUp={(e) => e.stopPropagation()}
+            title="Expand full dashboard"
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white/5 text-zinc-400 transition hover:bg-white/10 hover:text-zinc-100"
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+          </button>
         </div>
 
         {/* Hero Duration */}
         <div className="mt-3">
           <p className="text-4xl font-semibold tracking-tight text-white tabular-nums">
-            {totalLabel.value}
+            {formatDurationCompact(totalSeconds)}
           </p>
           <p className="mt-0.5 text-xs text-zinc-500">
             {connectionState === 'connected'
-              ? 'Local · Auto-updates every 5s'
-              : 'Waiting for local backend'}
+              ? 'Offline · Click card to expand'
+              : 'Starting local backend...'}
           </p>
         </div>
 
@@ -130,27 +164,24 @@ export function WidgetPage({ connectionState, onExpand }: WidgetPageProps) {
               <span>No app activity recorded yet.</span>
             </div>
           ) : (
-            topApps.map((app, index) => {
-              const dur = formatDurationCompact(app.total_duration_seconds);
-              return (
-                <div
-                  key={app.id}
-                  className="flex items-center justify-between rounded-2xl bg-white/[0.04] px-3.5 py-2.5"
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-                        BAR_COLORS[index % BAR_COLORS.length]
-                      }`}
-                    />
-                    <span className="truncate text-xs font-medium text-zinc-100">{app.name}</span>
-                  </div>
-                  <span className="ml-3 shrink-0 font-mono text-xs text-zinc-400 tabular-nums">
-                    {dur.value}
-                  </span>
+            topApps.map((app, index) => (
+              <div
+                key={app.id}
+                className="flex items-center justify-between rounded-2xl bg-white/[0.04] px-3.5 py-2.5"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                      BAR_COLORS[index % BAR_COLORS.length]
+                    }`}
+                  />
+                  <span className="truncate text-xs font-medium text-zinc-100">{app.name}</span>
                 </div>
-              );
-            })
+                <span className="ml-3 shrink-0 font-mono text-xs text-zinc-400 tabular-nums">
+                  {formatDurationCompact(app.total_duration_seconds)}
+                </span>
+              </div>
+            ))
           )}
         </div>
       </div>

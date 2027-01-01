@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Save, ShieldCheck } from 'lucide-react';
 import { fetchSettings, updateSettings } from '../services/api';
+import {
+  getAutostartEnabled,
+  isTauri,
+  setAutostartEnabled,
+} from '../services/tauriBridge';
 
 export function SettingsPage() {
   const [trackingEnabled, setTrackingEnabled] = useState(true);
   const [idleThreshold, setIdleThreshold] = useState(300);
+  const [autostart, setAutostart] = useState(false);
+  const [autostartSupported] = useState(() => isTauri());
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -16,13 +23,16 @@ export function SettingsPage() {
         const data = await fetchSettings();
         setTrackingEnabled(data.tracking_enabled);
         setIdleThreshold(data.idle_threshold_seconds);
+        if (autostartSupported) {
+          setAutostart(await getAutostartEnabled());
+        }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load settings.');
       } finally {
         setLoading(false);
       }
     })();
-  }, []);
+  }, [autostartSupported]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -35,7 +45,10 @@ export function SettingsPage() {
       });
       setTrackingEnabled(updated.tracking_enabled);
       setIdleThreshold(updated.idle_threshold_seconds);
-      setMessage('Settings saved locally to SQLite.');
+      if (autostartSupported) {
+        setAutostart(await setAutostartEnabled(autostart));
+      }
+      setMessage('Settings saved locally.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save settings.');
     } finally {
@@ -87,6 +100,31 @@ export function SettingsPage() {
             className="mt-3 w-40 rounded-lg border border-border-subtle bg-surface-2 px-3 py-2 font-mono text-sm text-zinc-100 focus:border-indigo-500 focus:outline-none"
           />
         </div>
+
+        {autostartSupported && (
+          <div className="flex items-center justify-between gap-4 border-t border-border-subtle pt-5">
+            <div>
+              <h3 className="text-sm font-semibold text-zinc-100">Launch at Windows Startup</h3>
+              <p className="text-xs text-zinc-500">
+                Start the permanent TRACE widget and offline tracker automatically when you sign in.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => setAutostart((v) => !v)}
+              className={`relative h-6 w-11 rounded-full transition ${
+                autostart ? 'bg-indigo-500' : 'bg-zinc-700'
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${
+                  autostart ? 'left-5' : 'left-0.5'
+                }`}
+              />
+            </button>
+          </div>
+        )}
 
         {message && (
           <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
