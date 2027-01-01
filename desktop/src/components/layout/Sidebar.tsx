@@ -1,5 +1,4 @@
 import {
-  Activity,
   AppWindow,
   Clock,
   Globe,
@@ -29,9 +28,7 @@ export function Sidebar({ activeRoute, onSelect, onOpenWidget }: SidebarProps) {
   return (
     <aside className="flex h-screen w-60 shrink-0 flex-col border-r border-border-subtle bg-surface-1">
       <div className="flex h-16 items-center gap-2.5 border-b border-border-subtle px-5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-400">
-          <Activity className="h-4.5 w-4.5" />
-        </div>
+        <img src="/favicon.svg" alt="TRACE" className="h-8 w-8 shrink-0 rounded-lg" />
         <div>
           <p className="text-sm font-semibold tracking-wide text-zinc-100">TRACE</p>
           <p className="text-[10px] uppercase tracking-widest text-zinc-500">Local Intelligence</p>
