@@ -4,6 +4,7 @@ import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
 import { useBackendHealth } from './hooks/useBackendHealth';
 import { ApplicationsPage } from './pages/ApplicationsPage';
+import { BackgroundAppsPage } from './pages/BackgroundAppsPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -34,6 +35,8 @@ export function App() {
         return <DashboardPage connectionState={state} health={health} error={error} />;
       case 'applications':
         return <ApplicationsPage />;
+      case 'background':
+        return <BackgroundAppsPage />;
       case 'websites':
         return (
           <PlaceholderPage

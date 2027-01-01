@@ -1,6 +1,7 @@
 export type NavRoute =
   | 'dashboard'
   | 'applications'
+  | 'background'
   | 'websites'
   | 'youtube'
   | 'timeline'
@@ -39,6 +40,14 @@ export interface ApplicationItem {
   total_duration_seconds: number;
   session_count: number;
   last_active_at: string | null;
+  is_running_background?: boolean;
+}
+
+export interface WindowDetailItem {
+  window_title: string;
+  total_duration_seconds: number;
+  session_count: number;
+  last_seen_at: string | null;
 }
 
 export interface TimelineEvent {

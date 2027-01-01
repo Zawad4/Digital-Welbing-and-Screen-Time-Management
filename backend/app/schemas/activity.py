@@ -1,4 +1,4 @@
-"""Pydantic schemas for applications, timeline, and settings."""
+"""Pydantic schemas for applications, background apps, window details, timeline, and settings."""
 
 from __future__ import annotations
 
@@ -14,6 +14,14 @@ class ApplicationItem(BaseModel):
     total_duration_seconds: int = 0
     session_count: int = 0
     last_active_at: str | None = None
+    is_running_background: bool = False
+
+
+class WindowDetailItem(BaseModel):
+    window_title: str
+    total_duration_seconds: int
+    session_count: int
+    last_seen_at: str | None = None
 
 
 class ApplicationUpdateRequest(BaseModel):

@@ -32,6 +32,17 @@ CREATE TABLE IF NOT EXISTS activity_sessions (
     FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS background_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    application_id INTEGER NOT NULL,
+    window_title TEXT,
+    started_at TEXT NOT NULL,
+    ended_at TEXT,
+    duration_seconds INTEGER NOT NULL DEFAULT 0 CHECK (duration_seconds >= 0),
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS websites (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     domain TEXT NOT NULL UNIQUE,
@@ -72,6 +83,8 @@ CREATE TABLE IF NOT EXISTS user_settings (
 -- Indexes for time-range and lookup queries
 CREATE INDEX IF NOT EXISTS idx_activity_sessions_app_id ON activity_sessions(application_id);
 CREATE INDEX IF NOT EXISTS idx_activity_sessions_started_at ON activity_sessions(started_at);
+CREATE INDEX IF NOT EXISTS idx_background_sessions_app_id ON background_sessions(application_id);
+CREATE INDEX IF NOT EXISTS idx_background_sessions_started_at ON background_sessions(started_at);
 CREATE INDEX IF NOT EXISTS idx_websites_last_visited_at ON websites(last_visited_at);
 CREATE INDEX IF NOT EXISTS idx_youtube_history_watched_at ON youtube_history(watched_at);
 CREATE INDEX IF NOT EXISTS idx_youtube_history_video_id ON youtube_history(video_id);

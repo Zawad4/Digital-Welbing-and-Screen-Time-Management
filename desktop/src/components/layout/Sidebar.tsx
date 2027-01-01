@@ -2,6 +2,7 @@ import {
   AppWindow,
   Clock,
   Globe,
+  Layers,
   LayoutDashboard,
   Minimize2,
   Settings,
@@ -18,6 +19,7 @@ interface SidebarProps {
 const NAV_ITEMS: Array<{ id: NavRoute; label: string; icon: typeof LayoutDashboard }> = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'applications', label: 'Applications', icon: AppWindow },
+  { id: 'background', label: 'Background Apps', icon: Layers },
   { id: 'websites', label: 'Websites', icon: Globe },
   { id: 'youtube', label: 'YouTube', icon: Youtube },
   { id: 'timeline', label: 'Timeline', icon: Clock },

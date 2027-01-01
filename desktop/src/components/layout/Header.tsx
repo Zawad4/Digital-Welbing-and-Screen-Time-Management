@@ -14,7 +14,11 @@ const ROUTE_TITLES: Record<NavRoute, { title: string; subtitle: string }> = {
   },
   applications: {
     title: 'Applications',
-    subtitle: 'Desktop window usage and duration tracking',
+    subtitle: 'Active foreground apps — click any app to see what you viewed inside it',
+  },
+  background: {
+    title: 'Background Apps',
+    subtitle: 'Open desktop apps running in the background while you use other apps',
   },
   websites: {
     title: 'Websites',

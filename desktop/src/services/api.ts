@@ -3,6 +3,7 @@ import type {
   BackendHealth,
   TimelineEvent,
   UserSettings,
+  WindowDetailItem,
 } from '../types';
 
 export const API_BASE_URL =
@@ -41,6 +42,17 @@ export function fetchBackendHealth(): Promise<BackendHealth> {
 
 export function fetchApplications(limit = 100): Promise<ApplicationItem[]> {
   return requestJson<ApplicationItem[]>(`/api/v1/applications?limit=${limit}`);
+}
+
+export function fetchBackgroundApplications(limit = 100): Promise<ApplicationItem[]> {
+  return requestJson<ApplicationItem[]>(`/api/v1/applications/background?limit=${limit}`);
+}
+
+export function fetchApplicationDetails(
+  appId: number,
+  limit = 50
+): Promise<WindowDetailItem[]> {
+  return requestJson<WindowDetailItem[]>(`/api/v1/applications/${appId}/details?limit=${limit}`);
 }
 
 export function updateApplication(

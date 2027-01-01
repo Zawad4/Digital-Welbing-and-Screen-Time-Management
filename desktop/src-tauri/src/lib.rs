@@ -66,27 +66,30 @@ fn spawn_local_backend() -> Option<Child> {
     }
 
     let backend_dir = find_backend_dir()?;
-    let venv_pythonw = backend_dir.join(".venv").join("Scripts").join("pythonw.exe");
     let venv_python = backend_dir.join(".venv").join("Scripts").join("python.exe");
-
-    let python_exe = if venv_pythonw.exists() {
-        venv_pythonw
-    } else if venv_python.exists() {
+    let python_exe = if venv_python.exists() {
         venv_python
     } else {
         PathBuf::from("python")
     };
 
+    let launcher = backend_dir.join("run_backend.py");
     let mut cmd = Command::new(python_exe);
-    cmd.current_dir(&backend_dir).args([
-        "-m",
-        "uvicorn",
-        "app.main:app",
-        "--host",
-        "127.0.0.1",
-        "--port",
-        "8765",
-    ]);
+    cmd.current_dir(&backend_dir);
+
+    if launcher.exists() {
+        cmd.arg(&launcher);
+    } else {
+        cmd.args([
+            "-m",
+            "uvicorn",
+            "app.main:app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            "8765",
+        ]);
+    }
 
     #[cfg(target_os = "windows")]
     cmd.creation_flags(CREATE_NO_WINDOW);
@@ -115,11 +118,14 @@ fn show_and_focus(app: &AppHandle, label: &str) {
 
 fn position_widget_top_right(app: &AppHandle) {
     if let Some(widget) = app.get_webview_window("widget") {
+        let _ = widget.set_shadow(false);
+        let _ = widget.set_always_on_top(false);
+        let _ = widget.set_always_on_bottom(true);
         if let Ok(Some(monitor)) = widget.primary_monitor() {
             let mon_pos = monitor.position();
             let mon_size = monitor.size();
             let scale = monitor.scale_factor();
-            let win_w = (360.0 * scale) as i32;
+            let win_w = (328.0 * scale) as i32;
             let margin_x = (20.0 * scale) as i32;
             let margin_y = (28.0 * scale) as i32;
             let x = mon_pos.x + mon_size.width as i32 - win_w - margin_x;

@@ -47,10 +47,29 @@ def insert_activity_session(
     ended_at: str,
     duration_seconds: int,
 ) -> int:
-    """Record a completed foreground activity session."""
+    """Record a completed or checkpointed foreground activity session."""
     cursor = conn.execute(
         """
         INSERT INTO activity_sessions (application_id, window_title, started_at, ended_at, duration_seconds)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        (application_id, window_title, started_at, ended_at, max(0, duration_seconds)),
+    )
+    return int(cursor.lastrowid)
+
+
+def insert_background_session(
+    conn: sqlite3.Connection,
+    application_id: int,
+    window_title: str | None,
+    started_at: str,
+    ended_at: str,
+    duration_seconds: int,
+) -> int:
+    """Record open background duration for a non-foreground desktop application."""
+    cursor = conn.execute(
+        """
+        INSERT INTO background_sessions (application_id, window_title, started_at, ended_at, duration_seconds)
         VALUES (?, ?, ?, ?, ?)
         """,
         (application_id, window_title, started_at, ended_at, max(0, duration_seconds)),
@@ -76,7 +95,7 @@ def insert_idle_session(
 
 
 def list_applications(limit: int = 100) -> list[dict[str, Any]]:
-    """Return tracked applications with aggregated session duration."""
+    """Return tracked foreground applications with aggregated active duration."""
     with get_db() as conn:
         rows = conn.execute(
             """
@@ -96,6 +115,52 @@ def list_applications(limit: int = 100) -> list[dict[str, Any]]:
             LIMIT ?
             """,
             (limit,),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def list_background_applications(limit: int = 100) -> list[dict[str, Any]]:
+    """Return applications with recorded background open time."""
+    with get_db() as conn:
+        rows = conn.execute(
+            """
+            SELECT
+                a.id,
+                a.name,
+                a.executable_path,
+                a.category,
+                a.is_ignored,
+                COALESCE(SUM(b.duration_seconds), 0) AS total_duration_seconds,
+                COUNT(b.id) AS session_count,
+                MAX(b.ended_at) AS last_active_at
+            FROM applications a
+            INNER JOIN background_sessions b ON b.application_id = a.id
+            GROUP BY a.id
+            ORDER BY total_duration_seconds DESC, a.name ASC
+            LIMIT ?
+            """,
+            (limit,),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def get_application_window_breakdown(app_id: int, limit: int = 50) -> list[dict[str, Any]]:
+    """Return per-window-title usage breakdown showing what was viewed inside an app."""
+    with get_db() as conn:
+        rows = conn.execute(
+            """
+            SELECT
+                COALESCE(NULLIF(TRIM(window_title), ''), '(Untitled Window)') AS window_title,
+                COALESCE(SUM(duration_seconds), 0) AS total_duration_seconds,
+                COUNT(id) AS session_count,
+                MAX(ended_at) AS last_seen_at
+            FROM activity_sessions
+            WHERE application_id = ?
+            GROUP BY COALESCE(NULLIF(TRIM(window_title), ''), '(Untitled Window)')
+            ORDER BY total_duration_seconds DESC
+            LIMIT ?
+            """,
+            (app_id, limit),
         ).fetchall()
     return [dict(r) for r in rows]
 
