@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import { AppWindow, Clock, Globe, Settings, Youtube } from 'lucide-react';
+import { Globe, Youtube } from 'lucide-react';
 import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
 import { useBackendHealth } from './hooks/useBackendHealth';
+import { ApplicationsPage } from './pages/ApplicationsPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
+import { SettingsPage } from './pages/SettingsPage';
+import { TimelinePage } from './pages/TimelinePage';
 import type { NavRoute } from './types';
 
 export function App() {
@@ -16,14 +19,7 @@ export function App() {
       case 'dashboard':
         return <DashboardPage connectionState={state} health={health} error={error} />;
       case 'applications':
-        return (
-          <PlaceholderPage
-            title="Applications Monitoring"
-            description="Foreground Windows application usage, active window duration, and categorization will appear here once local tracking is implemented."
-            icon={AppWindow}
-            milestone="Milestone 2"
-          />
-        );
+        return <ApplicationsPage />;
       case 'websites':
         return (
           <PlaceholderPage
@@ -43,23 +39,9 @@ export function App() {
           />
         );
       case 'timeline':
-        return (
-          <PlaceholderPage
-            title="Activity Timeline"
-            description="A chronological view of active sessions and idle periods across your day."
-            icon={Clock}
-            milestone="Milestone 2"
-          />
-        );
+        return <TimelinePage />;
       case 'settings':
-        return (
-          <PlaceholderPage
-            title="Settings & Privacy"
-            description="Manage ignored applications, idle thresholds, local SQLite retention, and API token configuration."
-            icon={Settings}
-            milestone="Milestone 2"
-          />
-        );
+        return <SettingsPage />;
     }
   };
 

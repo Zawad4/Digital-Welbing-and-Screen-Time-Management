@@ -11,10 +11,11 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
-from app.api.routes import health
+from app.api.routes import applications, health, settings as settings_route, timeline
 from app.config import settings
 from app.db.schema import init_database
 from app.logging_config import configure_logging
+from app.services.windows_tracker import tracker
 
 configure_logging(settings.log_level)
 logger = logging.getLogger(__name__)
@@ -22,10 +23,12 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Initialize local SQLite schema on startup."""
+    """Initialize local SQLite schema and manage the background Windows tracker."""
     logger.info("Starting %s v%s on %s:%d", settings.app_name, settings.version, settings.host, settings.port)
     init_database(settings.db_path)
+    tracker.start()
     yield
+    tracker.stop()
     logger.info("Shutting down %s", settings.app_name)
 
 
@@ -75,3 +78,6 @@ async def unhandled_exception_handler(_request: Request, exc: Exception) -> JSON
 
 
 app.include_router(health.router, prefix="/api/v1")
+app.include_router(applications.router, prefix="/api/v1")
+app.include_router(timeline.router, prefix="/api/v1")
+app.include_router(settings_route.router, prefix="/api/v1")
