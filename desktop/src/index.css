@@ -9,6 +9,12 @@
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
 
+  html.widget-transparent,
+  body.widget-transparent {
+    background-color: transparent !important;
+    overflow: hidden;
+  }
+
   ::-webkit-scrollbar {
     width: 8px;
     height: 8px;

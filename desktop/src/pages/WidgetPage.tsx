@@ -31,6 +31,15 @@ export function WidgetPage({ connectionState, onExpand }: WidgetPageProps) {
   }, []);
 
   useEffect(() => {
+    document.documentElement.classList.add('widget-transparent');
+    document.body.classList.add('widget-transparent');
+    return () => {
+      document.documentElement.classList.remove('widget-transparent');
+      document.body.classList.remove('widget-transparent');
+    };
+  }, []);
+
+  useEffect(() => {
     void load();
     const interval = window.setInterval(() => {
       void load();
@@ -47,11 +56,17 @@ export function WidgetPage({ connectionState, onExpand }: WidgetPageProps) {
   const totalLabel = formatDurationCompact(totalSeconds);
 
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-surface-0 p-4">
-      <div className="w-full max-w-[340px] rounded-[28px] border border-white/10 bg-[#141418]/90 p-5 shadow-2xl backdrop-blur-xl">
+    <div className="flex min-h-screen w-full items-center justify-center bg-transparent p-3 select-none">
+      <div
+        data-tauri-drag-region
+        className="w-full max-w-[340px] rounded-[28px] border border-white/10 bg-[#141418]/95 p-5 shadow-2xl backdrop-blur-xl"
+      >
         {/* Top Row: iOS-style header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        <div
+          data-tauri-drag-region
+          className="flex cursor-move items-center justify-between"
+        >
+          <div data-tauri-drag-region className="flex items-center gap-2">
             <span
               className={`h-2 w-2 rounded-full ${
                 connectionState === 'connected'
