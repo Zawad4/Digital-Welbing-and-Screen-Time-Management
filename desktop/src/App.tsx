@@ -8,11 +8,24 @@ import { DashboardPage } from './pages/DashboardPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { TimelinePage } from './pages/TimelinePage';
+import { WidgetPage } from './pages/WidgetPage';
 import type { NavRoute } from './types';
 
 export function App() {
   const [activeRoute, setActiveRoute] = useState<NavRoute>('dashboard');
+  const [widgetMode, setWidgetMode] = useState<boolean>(() => {
+    return new URLSearchParams(window.location.search).get('mode') === 'widget';
+  });
   const { state, health, error, refresh } = useBackendHealth();
+
+  if (widgetMode) {
+    return (
+      <WidgetPage
+        connectionState={state}
+        onExpand={() => setWidgetMode(false)}
+      />
+    );
+  }
 
   const renderPage = () => {
     switch (activeRoute) {
@@ -47,7 +60,11 @@ export function App() {
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-surface-0 text-zinc-100">
-      <Sidebar activeRoute={activeRoute} onSelect={setActiveRoute} />
+      <Sidebar
+        activeRoute={activeRoute}
+        onSelect={setActiveRoute}
+        onOpenWidget={() => setWidgetMode(true)}
+      />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Header
           activeRoute={activeRoute}

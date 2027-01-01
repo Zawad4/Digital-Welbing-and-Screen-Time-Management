@@ -4,6 +4,7 @@ import {
   Clock,
   Globe,
   LayoutDashboard,
+  Minimize2,
   Settings,
   Youtube,
 } from 'lucide-react';
@@ -12,6 +13,7 @@ import type { NavRoute } from '../../types';
 interface SidebarProps {
   activeRoute: NavRoute;
   onSelect: (route: NavRoute) => void;
+  onOpenWidget: () => void;
 }
 
 const NAV_ITEMS: Array<{ id: NavRoute; label: string; icon: typeof LayoutDashboard }> = [
@@ -23,7 +25,7 @@ const NAV_ITEMS: Array<{ id: NavRoute; label: string; icon: typeof LayoutDashboa
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
-export function Sidebar({ activeRoute, onSelect }: SidebarProps) {
+export function Sidebar({ activeRoute, onSelect, onOpenWidget }: SidebarProps) {
   return (
     <aside className="flex h-screen w-60 shrink-0 flex-col border-r border-border-subtle bg-surface-1">
       <div className="flex h-16 items-center gap-2.5 border-b border-border-subtle px-5">
@@ -57,9 +59,19 @@ export function Sidebar({ activeRoute, onSelect }: SidebarProps) {
         })}
       </nav>
 
-      <div className="border-t border-border-subtle p-4 text-[11px] text-zinc-500">
-        <p className="font-medium text-zinc-400">100% Local-First</p>
-        <p className="mt-0.5">Bound to 127.0.0.1 only</p>
+      <div className="space-y-3 border-t border-border-subtle p-4 text-[11px] text-zinc-500">
+        <button
+          type="button"
+          onClick={onOpenWidget}
+          className="flex w-full items-center justify-center gap-2 rounded-lg border border-border-subtle bg-surface-2 px-3 py-2 text-xs font-medium text-zinc-200 transition hover:bg-surface-3"
+        >
+          <Minimize2 className="h-3.5 w-3.5 text-indigo-400" />
+          iOS Widget View
+        </button>
+        <div>
+          <p className="font-medium text-zinc-400">100% Local-First</p>
+          <p className="mt-0.5">Bound to 127.0.0.1 only</p>
+        </div>
       </div>
     </aside>
   );
